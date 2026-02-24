@@ -1,24 +1,28 @@
+---
 
-# 🚀 AI Calling System – NGINX + PHP-FPM + MySQL
+# 🚀 AI Calling System – NGINX + PHP-FPM
 
-**Final Production Installation Guide**
+**Production Installation Guide**
 
-> **Stack**: NGINX (LEMP) + PHP-FPM + MySQL
+> **Stack:** NGINX + PHP-FPM
+> **Repository:** `voiceaiagent`
+> **Web Root:** `/var/www/voiceaiagent`
+> **Domain:** `voiceaichatbot.beer`
 
 ---
 
-## 📌 SYSTEM REQUIREMENTS
+# 📌 SYSTEM REQUIREMENTS
 
 * Ubuntu 22.04+
 * Internet access
-* GitHub repository access
-* Non-root user with `sudo`
+* GitHub access
+* Non-root sudo user
 
 ---
 
-## 🔹 PART 1: BASIC SERVER SETUP
+# 🔹 PART 1 — BASE SERVER SETUP
 
-### 1️⃣ Update System
+## 1️⃣ Update system
 
 ```bash
 sudo apt update && sudo apt upgrade -y
@@ -26,66 +30,42 @@ sudo apt update && sudo apt upgrade -y
 
 ---
 
-### 2️⃣ Install NGINX
+## 2️⃣ Install NGINX
 
 ```bash
 sudo apt install nginx -y
-```
-
-Check status:
-
-```bash
+sudo systemctl enable nginx
+sudo systemctl start nginx
 sudo systemctl status nginx
 ```
 
 ---
 
-### 3️⃣ Install MySQL
-
-```bash
-sudo apt install mysql-server -y
-```
-
-Secure MySQL:
-
-```bash
-sudo mysql_secure_installation
-```
-
-Check status:
-
-```bash
-sudo systemctl status mysql
-```
-
----
-
-### 4️⃣ Install PHP + PHP-FPM + Extensions
+## 3️⃣ Install PHP-FPM + Extensions
 
 ```bash
 sudo apt install -y \
 php8.1 \
 php8.1-fpm \
-php8.1-mysql \
 php8.1-curl \
 php8.1-zip \
 php8.1-mbstring \
 php8.1-xml
 ```
 
-Check PHP-FPM:
+Check:
 
 ```bash
 sudo systemctl status php8.1-fpm
 ```
 
-⚠️ **Do NOT install `libapache2-mod-php`**
+⚠️ Do NOT install `libapache2-mod-php`
 
 ---
 
-## 🔹 PART 2: PROJECT CLONING
+# 🔹 PART 2 — PROJECT DEPLOYMENT
 
-### 5️⃣ Install Git
+## 4️⃣ Install Git
 
 ```bash
 sudo apt install git -y
@@ -93,41 +73,45 @@ sudo apt install git -y
 
 ---
 
-### 6️⃣ Clone Project
+## 5️⃣ Clone repository
 
 ```bash
 cd /var/www
-sudo git clone https://github.com/Deepak-Dev24/complain-board.git
-```
-
-Fix ownership:
-
-```bash
-sudo chown -R ubuntu:ubuntu /var/www/complain-board
+sudo git clone https://github.com/Deepak-Dev24/voiceaiagent.git
 ```
 
 ---
 
-## 🔹 PART 3: NGINX CONFIGURATION (CRITICAL)
-
-### 7️⃣ Create NGINX Site Config
+## 6️⃣ Permissions
 
 ```bash
-sudo nano /etc/nginx/sites-available/complain-board
+sudo chown -R www-data:www-data /var/www/voiceaiagent
+sudo chmod -R 755 /var/www/voiceaiagent
+sudo chmod -R 775 /var/www/voiceaiagent/logs
 ```
 
-Paste **exactly this**:
+---
+
+# 🔹 PART 3 — NGINX CONFIGURATION
+
+## 7️⃣ Create site config
+
+```bash
+sudo nano /etc/nginx/sites-available/voiceaiagent
+```
+
+Paste:
 
 ```nginx
 server {
     listen 80;
-    server_name sushruteyehospital.in www.sushruteyehospital.in;
+    server_name voiceaichatbot.beer www.voiceaichatbot.beer;
 
-    root /var/www/sushruteyehospital;
+    root /var/www/voiceaiagent;
     index index.php index.html;
 
-    access_log /var/log/nginx/sushruteyehospital.access.log;
-    error_log  /var/log/nginx/sushruteyehospital.error.log;
+    access_log /var/log/nginx/voiceaiagent.access.log;
+    error_log  /var/log/nginx/voiceaiagent.error.log;
 
     location / {
         try_files $uri $uri/ /index.php?$args;
@@ -146,101 +130,20 @@ server {
 
 ---
 
-### 8️⃣ Enable Site
+## 8️⃣ Enable site
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/complain-board /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/voiceaiagent /etc/nginx/sites-enabled/
 sudo rm /etc/nginx/sites-enabled/default
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-Access:
-
-```
-http://<SERVER-IP>
-```
-
 ---
 
-## 🔹 PART 4: DATABASE SETUP
+# 🔹 PART 4 — SSL / CA CERTIFICATE
 
-### 🔟 Create Database & User
-
-```bash
-sudo mysql
-```
-
-```sql
-CREATE DATABASE call_billing;
-
-CREATE USER 'aiuser'@'localhost'
-IDENTIFIED BY 'AiUser@123';
-
-GRANT ALL PRIVILEGES ON call_billing.* TO 'aiuser'@'localhost';
-
-FLUSH PRIVILEGES;
-EXIT;
-```
-
-Import schema:
-
-```bash
-mysql -u aiuser -p call_billing < /var/www/complain-board/database/call_billing.sql
-```
-
----
-
-## 🔹 PART 5: APPLICATION CONFIG
-
-### 1️⃣2️⃣ Configure PHP DB Connection
-
-```bash
-nano /var/www/complain-board/core/db.php
-```
-
-```php
-$host = "127.0.0.1";
-$db   = "call_billing";
-$user = "aiuser";
-$pass = "AiUser@123";
-```
-
----
-
-### 1️⃣3️⃣ Permissions
-
-```bash
-sudo chown -R www-data:www-data /var/www/complain-board
-sudo chmod -R 755 /var/www/complain-board
-sudo chmod -R 775 /var/www/complain-board/logs
-```
-
----
-
-## 🔹 PART 6: SECURITY RULES
-
-* Only `public/` exposed
-* Core logic protected (`core/`, `config/`, `api/`)
-* APIs require session authentication
-* Rate-limited via NGINX
-* No phpMyAdmin installed
-
----
-
-### 🔹 Clean Database Tables (If Needed)
-
-```sql
-USE call_billing;
-SHOW TABLES;
-TRUNCATE TABLE table_name;
-```
-
----
-
-## 🔹 PART 7: CRON AUTOMATION & WORKER SETUP
-
-### 🔹 STEP 1: Verify CA Certificate
+Verify CA bundle:
 
 ```bash
 ls /etc/ssl/certs/ca-certificates.crt
@@ -249,18 +152,13 @@ ls /etc/ssl/certs/ca-certificates.crt
 If missing:
 
 ```bash
-sudo apt update
 sudo apt install -y ca-certificates
 ```
 
----
+Add in:
 
-### 🔹 STEP 2: Add CA Path in PHP Files
-
-Add in **both**:
-
-* `download_recording.php`
-* `cdr_provider.php`
+* `api/cdr_provider.php`
+* `api/download_recording.php`
 
 ```php
 $CAFILE = '/etc/ssl/certs/ca-certificates.crt';
@@ -268,136 +166,17 @@ $CAFILE = '/etc/ssl/certs/ca-certificates.crt';
 
 ---
 
-### 🔹 STEP 3: Create Required Directories
+# 🔹 PART 5 — SECURITY PRACTICES
 
-```bash
-cd /var/www/complain-board
-mkdir -p recordings transcripts
-```
-
----
-
-### 🔹 STEP 4: Permissions
-
-```bash
-sudo chown -R www-data:www-data recordings transcripts
-sudo chmod -R 755 recordings transcripts
-```
-
-Verify:
-
-```bash
-ls -ld recordings transcripts
-```
+* Only public entry (`index.php`) exposed
+* Protect `core/`, `config/`, `api/`
+* Session-protected APIs
+* PHP errors disabled in production
+* No phpMyAdmin / DB exposed
 
 ---
 
-## 🔹 ffmpeg INSTALLATION
-
-Check:
-
-```bash
-ffmpeg -version
-```
-
-Install if missing:
-
-```bash
-sudo apt update
-sudo apt install -y ffmpeg
-```
-
----
-
-## 🔹 OPENAI API KEY
-
-Temporary (current shell):
-
-```bash
-export OPENAI_API_KEY="sk-proj-PASTE-YOUR-REAL-KEY-HERE"
-```
-
-Verify:
-
-```bash
-echo $OPENAI_API_KEY
-```
-
----
-
-## 🔹 PYTHON DEPENDENCIES
-
-```bash
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-pip3 install openai-whisper --no-deps
-pip3 install tiktoken numpy tqdm regex requests numba
-```
-
-Verify Whisper:
-
-```bash
-python3 - <<EOF
-import whisper
-print("Whisper OK (CPU)")
-EOF
-```
-
----
-
-## 🔹 WORKER SCRIPT TEMPLATE
-
-```python
-import whisper
-
-model = whisper.load_model("base", device="cpu")
-result = model.transcribe("recordings/sample.wav")
-
-with open("transcripts/sample.txt", "w") as f:
-    f.write(result["text"])
-```
-
----
-
-## 🔹 PYTHON DB CONFIG
-
-`python/db.py`
-
-```python
-import mysql.connector
-
-def get_db():
-    return mysql.connector.connect(
-        host="127.0.0.1",
-        user="aiuser",
-        password="AiUser@123",
-        database="call_billing"
-    )
-```
-
----
-
-## 🔹 SINGLE FILE TEST
-
-```bash
-python3 python/transcribe.py recordings/sample.wav transcripts/test.txt
-python3 python/analyze.py transcripts/test.txt
-```
-python3 python/worker.py(use when single working will done correctly)
----
-
-## 🔹 CRON JOB
-
-```bash
-crontab -e
-```
-
-```bash
-*/10 * * * * /usr/bin/php /var/www/ai_calling_system/public/api/sync_cdr_to_db.php >> /var/www/ai_calling_system/logs/cron_sync.log 2>&1
-```
-
----
-
-## 🔹 PART 8: FIREWALL
+# 🔹 PART 6 — FIREWALL
 
 ```bash
 sudo ufw allow OpenSSH
@@ -407,14 +186,57 @@ sudo ufw enable
 
 ---
 
-## 🔹 PART 9: SERVICE VERIFICATION
+# 🔹 PART 7 — SERVICE VERIFICATION
 
 ```bash
 sudo systemctl status nginx
 sudo systemctl status php8.1-fpm
-sudo systemctl status mysql
 ```
 
-✔ All services must be **active (running)**
+Both must show:
 
+```
+active (running)
+```
+
+---
+
+# 🔹 PART 8 — ACCESS
+
+Open:
+
+```
+http://voiceaichatbot.beer
+```
+
+or:
+
+```
+http://SERVER-IP
+```
+
+---
+
+# ✅ FINAL STRUCTURE
+
+```
+/var/www/voiceaiagent
+   api/
+   core/
+   logs/
+   index.php
+```
+
+---
+
+# ✅ DEPLOYMENT COMPLETE
+
+Your **voiceaiagent AI Calling System** is running on:
+
+```
+NGINX + PHP-FPM
+Ubuntu 22.04
+```
+
+---
 
