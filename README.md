@@ -1,5 +1,3 @@
----
-
 # 🚀 AI Calling System – NGINX + PHP-FPM
 
 **Production Installation Guide**
