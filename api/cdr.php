@@ -24,6 +24,19 @@ $cdrList = getUnifiedCDR($page, $limit);
 
 /* Format response */
 $data = [];
+function mapStatus($s) {
+    if (!$s) return "No Answer";
+
+    $s = strtolower($s);
+
+    if (in_array($s, ["recv_bye","send_bye","answered"]))
+        return "Answered";
+
+    if (in_array($s, ["send_refuse","failed"]))
+        return "Failed";
+
+    return ucfirst($s);
+}
 foreach ($cdrList as $cdr) {
 
     if ($date) {
@@ -38,7 +51,7 @@ foreach ($cdrList as $cdr) {
         "from"          => $cdr['caller_id_number'],
         "to"            => $cdr['destination_number'],
         "duration"      => $cdr['billsec'] ?? 0,
-        "status" => ucfirst($cdr['hangup_disposition'] ?? ''),
+        "status" => mapStatus($cdr['hangup_disposition'] ?? null),
         "recording_url" => $cdr['recording_url'] ?? null
     ];
 }

@@ -35,11 +35,6 @@
         class="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white">
         Make Calls
       </a>
-      <a href="complaints.php"
-        class="rounded-md px-3 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 hover:text-white">
-        Complaints
-      </a>
-
     </div>
   </div>
 
